@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candy Snake • Q-learning</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1017;color:#f6f8ff;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
+main{width:min(900px,93vw);padding:26px 0}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{letter-spacing:-2px;font-size:clamp(28px,5vw,46px);margin:0 0 18px;font-weight:900}
+em{font-style:normal;color:#c0fb66}
+small,#status,output{font: bold 12px monospace;letter-spacing:1.3px;text-transform:uppercase;color:#a5b1ca}
+#status{color:#c0fb66;margin-bottom:12px}
+section{display:grid;grid-template-columns:1.8fr 1fr;gap:20px}
+.board,aside{background:#171c27;border:1px solid #2a3243;border-radius:22px;padding:16px}
+canvas{display:block;width:100%;border-radius:12px}
+aside{padding:24px;display:flex;flex-direction:column;gap:18px}
+b{font-size:22px;font-variant-numeric:tabular-nums}
+#score{color:#c0fb66;font:bold 66px monospace;display:block}
+hr{border:none;border-top:1px solid #30394b;width:100%;margin:0}
+p{color:#abb6cc;line-height:1.55;margin:5px 0;font-size:14px}
+button{border:none;border-radius:10px;background:#2a3346;color:white;font:bold 14px system-ui;padding:12px;cursor:pointer}
+button:hover{filter:brightness(1.2)}
+button:focus-visible{outline:3px solid #ff85bb}
+#pause,button.active{background:#c0fb66;color:#131a0d}
+nav button{flex:1;padding:9px 4px}
+#pause{margin-top:auto}
+#chart{height:68px}
+@media(max-width:700px){section{grid-template-columns:1fr;gap:10px}aside{gap:12px;padding:18px}.board{padding:10px}#score{font-size:38px;display:inline;float:right}#status{font-size:10px}}
+</style>
+<main>
+<header><h1>Candy <em>Snake</em></h1><span id="status" role="status">● Training</span></header>
+<section>
+<div class="board"><canvas id="game" width="960" height="960" aria-label="Autonomous snake chasing wrapped pink candy"></canvas></div>
+<aside>
+<div><small>Candy collected</small><b id="score">0</b></div>
+<div class="row"><small>Best run</small><b id="best">0</b></div>
+<div class="row"><small>Live run</small><b id="run">1</b></div>
+<hr>
+<div><div class="row"><small>Q-learning</small><output id="trained"></output></div>
+<p>Training only · mean candy per run, in batches of 100</p>
+<canvas id="chart" width="500" height="136" aria-label="Training progress"></canvas></div>
+<button id="train">Train 1,000 more games</button>
+<hr>
+<small>Playback speed</small>
+<nav><button data-speed="0.5">0.5×</button><button data-speed="1" class="active">1×</button><button data-speed="2">2×</button><button data-speed="5">5×</button><button data-speed="50">50×</button></nav>
+<button id="pause">Ⅱ　Pause</button>
+</aside>
+</section>
+<p>Live play combines Q-learning with a safe loop. Collect all 251 candies to clear the board. Select 50× for a fast run.</p>
+</main>
+<script>
+// Model: cell numbers increase from left to right, then top to bottom.
+const N=16, offsets=[1,N,-1,-N], turns=[0,1,3];
+const Q=new Float64Array(216), historyScores=[];
+const order=new Uint16Array(N*N);
+let rank=0;
+// Weave through rows, reserving column zero for the return trip.
+for(let row=0;row<N;row++)
+  for(let j=1;j<N;j++) order[row*N+(row%2?N-j:j)]=rank++;
+for(let row=N-1;row>=0;row--) order[row*N]=rank++;
+const ahead=(a,b)=>(order[b]-order[a]+N*N)%(N*N);
+function plan(s){
+  const head=body[0], gap=ahead(head,body.at(-1)), target=ahead(head,food);
+  let action=-1,bestValue=-Infinity;
+  for(let a=0;a<3;a++){
+    if(s.blocked[a]) continue;
+    const jump=ahead(head,s.cells[a]);
+    // Preserve cyclic body order and never skip the candy.
+    if(jump>target || jump>gap) continue;
+    if(jump>1 && gap-jump<Math.min(32,body.length)) continue;
+    if(jump===target) return a;
+    const value=s.values[a]+0.25*jump;
+    if(value>bestValue){bestValue=value;action=a}
+  }
+  if(action<0) throw Error('Cycle invariant broken');
+  return action;
+}
+let body,dir,food,hungry,done,episodes=0;
+function spawn(){
+  const taken=new Uint8Array(N*N);
+  for(const c of body) taken[c]=1;
+  let skip=Math.floor(Math.random()*(N*N-body.length));
+  for(let i=0;i<N*N;i++) if(!taken[i]&&skip--===0) return i;
+}
+function reset(){
+  body=[136,135,134,133,132]; dir=0; hungry=0; done=false; food=spawn();
+}
+const x=i=>i%N, y=i=>Math.floor(i/N);
+const distance=(a,b)=>Math.abs(x(a)-x(b))+Math.abs(y(a)-y(b));
+function observe(){
+  const head=body[0], dx=x(food)-x(head), dy=y(food)-y(head);
+  const forward=[dx,dy,-dx,-dy];
+  const cells=turns.map(t=>head+offsets[(dir+t)%4]);
+  // The last tail cell vacates on a non-eating move.
+  const blocked=cells.map(c=>c<0||c>=N*N||distance(c,head)!==1||
+    (body.includes(c)&&c!==body.at(-1)));
+  const mask=blocked[0]+2*blocked[1]+4*blocked[2];
+  const key=3*(8*(3*(1+Math.sign(forward[dir]))+1+Math.sign(forward[(dir+1)%4]))+mask);
+  return {cells,blocked,values:Q.subarray(key,key+3)};
+}
+function choose(s,epsilon){
+  if(Math.random()<epsilon) return Math.floor(Math.random()*3);
+  let best=-Infinity, action=0;
+  for(let i=0;i<3;i++) if(s.values[i]>best){best=s.values[i];action=i}
+  return action;
+}
+function step(s,epsilon,learn,safe=false){
+  const a=safe?plan(s):choose(s,epsilon), cell=s.cells[a];
+  let reward=-15;
+  if(s.blocked[a]) done=true;
+  else {
+    dir=(dir+turns[a])%4;
+    reward=distance(cell,food)<distance(body[0],food)?1:-1.2;
+    body.unshift(cell);
+    if(cell===food){
+      hungry=0; reward=12;
+      if(body.length===N*N){done=true;food=null}
+      else food=spawn();
+    }else{
+      body.pop();
+      if(++hungry>=N*N){done=true;reward=-10}
+    }
+  }
+  const next=done?null:observe();
+  if(learn){
+    const target=reward+(done?0:0.82*Math.max(...next.values));
+    s.values[a]+=0.08*(target-s.values[a]);
+  }
+  return next;
+}
+function train(count){
+  const saved=[body,dir,food,hungry,done];
+  let sum=0;
+  for(let i=1;i<=count;i++){
+    reset();
+    let state=observe();
+    const epsilon=0.012+0.32*Math.exp(-episodes/450);
+    while(!done) state=step(state,epsilon,true);
+    episodes++; sum+=body.length-5;
+    if(i%100===0){historyScores.push(sum/100);sum=0}
+  }
+  [body,dir,food,hungry,done]=saved;
+}
+// Display
+const el=id=>document.getElementById(id), ctx=el('game').getContext('2d');
+let best=0,run=1,paused=false,speed=1,timer;
+function box(c,l,t,w,h,r,color){
+  c.fillStyle=color;c.beginPath();c.roundRect(l,t,w,h,r);c.fill();
+}
+function draw(){
+  const c=ctx;
+  c.fillStyle='#0c111c';c.fillRect(0,0,960,960);
+  for(let i=0;i<N*N;i++) box(c,x(i)*60+1,y(i)*60+1,58,58,5,(x(i)+y(i))%2?'#151e2e':'#131b29');
+  if(food!==null){
+    c.save();c.translate(x(food)*60+30,y(food)*60+30);c.rotate(-0.55);
+    c.shadowColor='#ff478c';c.shadowBlur=20;
+    c.fillStyle='#ff78a6';c.beginPath();c.moveTo(-28,-14);c.lineTo(28,14);c.lineTo(28,-14);c.lineTo(-28,14);c.fill();
+    box(c,-18,-18,36,36,17,'#ff407f');c.shadowBlur=0;
+    box(c,-8,-15,7,29,4,'#fff0ed');box(c,5,-14,6,26,3,'#fff0ed');c.restore();
+  }
+  for(let i=body.length-1;i>=0;i--){
+    const a=body[i],u=x(a)*60+30,v=y(a)*60+30;
+    const color='hsl('+(82+65*i/body.length)+' 81% '+(69-24*i/body.length)+'%)';
+    if(i){
+      const b=body[i-1];
+      box(c,Math.min(u,x(b)*60+30)-18,Math.min(v,y(b)*60+30)-18,
+        x(b)===x(a)?36:96,y(b)===y(a)?36:96,12,color);
+      box(c,u-23,v-23,46,46,15,color);
+    }else{
+      c.save();c.translate(u,v);c.rotate(dir*Math.PI/2);
+      box(c,-27,-27,54,54,17,'#c0fb66');
+      for(const j of [-13,13]){box(c,0,j-7,15,14,7,'#10251c');box(c,8,j-5,4,4,2,'white')}
+      c.restore();
+    }
+  }
+  best=Math.max(best,body.length-5);
+  el('best').textContent=best;el('score').textContent=body.length-5;el('run').textContent=run;
+  el('status').textContent=paused?'Ⅱ Paused':done?(food===null?'★ Board cleared':'↻ Restarting'):'● Autoplay';
+}
+function trainAndPlot(n){
+  el('train').disabled=true;
+  train(100);
+  if(n>100) setTimeout(()=>trainAndPlot(n-100),12);
+  else el('train').disabled=false;
+  el('trained').textContent=episodes.toLocaleString('en-US')+' games';
+  const c=el('chart').getContext('2d'),data=historyScores.slice(-50),max=Math.max(1,...data);
+  c.clearRect(0,0,500,136);
+  data.forEach((v,i)=>{
+    const h=130*v/max,w=500/data.length;
+    box(c,i*w,136-h,w-4,h,3,i===data.length-1?'#c0fb66':'#8b83ff');
+  });
+  el('chart').title='Latest batch averaged '+data.at(-1).toFixed(2)+' candy per game';
+}
+function schedule(){
+  clearTimeout(timer);
+  if(!paused) timer=setTimeout(()=>{
+    if(done){reset();run++}
+    else for(let i=0;i<Math.max(1,speed/5)&&!done;i++) step(observe(),0,false,true);
+    draw();schedule();
+  },done?1600:150/Math.min(5,speed));
+}
+el('pause').onclick=()=>{
+  paused=!paused;el('pause').textContent=paused?'▶　Resume':'Ⅱ　Pause';draw();schedule();
+};
+document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{
+  document.querySelector('.active').classList.remove('active');btn.classList.add('active');
+  speed=Number(btn.dataset.speed);schedule();
+});
+el('train').onclick=()=>trainAndPlot(1000);
+reset();draw();schedule();trainAndPlot(3000);
+</script>
+</html>
