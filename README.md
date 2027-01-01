@@ -10,6 +10,7 @@ A collection of hands-on reinforcement learning projects exploring how agents le
 | --- | --- | --- |
 | [Candy Snake](./Reinforce%5BCandy-Snake%5D/README.md) | Watch an agent play and compare random moves, Q-learning and Q-learning with a route planner. | JavaScript, HTML Canvas, Node.js for tests |
 | [Classic Snake](./snake.py) | Steer with the arrow keys and see how chasing the nearest candy can leave you trapped. This is a human-controlled companion game. | Python, Pygame |
+| [Townfolk 2D](./Townfolk2D/README.md) | Preview three villagers, swap sprites and compare manual patrols with rule-based shopping and eating. | Unity 6, C#, offline browser preview |
 
 ## How reinforcement learning works
 
