@@ -8,6 +8,7 @@ A collection of hands-on reinforcement learning projects exploring how agents le
 
 | Project | What you can try | Tools |
 | --- | --- | --- |
+| [Breadshift](./Breadshift/README.md) | Run a bakery shift and compare Q-learning with two restocking rules on simulated or imported hourly demand. | Offline HTML, JavaScript, Node.js for tests |
 | [Candy Snake](./Reinforce%5BCandy-Snake%5D/README.md) | Watch an agent play and compare random moves, Q-learning and Q-learning with a route planner. | JavaScript, HTML Canvas, Node.js for tests |
 | [Classic Snake](./snake.py) | Steer with the arrow keys and see how chasing the nearest candy can leave you trapped. This is a human-controlled companion game. | Python, Pygame |
 | [Townfolk 2D](./Townfolk2D/README.md) | Preview three villagers, swap sprites and compare manual patrols with rule-based shopping and eating. | Unity 6, C#, offline browser preview |
@@ -47,7 +48,6 @@ These experiments are proposals. The project directory above lists what you can 
 | Decision-making | Choose among options with unknown payouts | Multi-armed bandits | Reward lost while exploring |
 | Navigation | Find a route through a maze with hazards | SARSA and Q-learning | Success rate and path length |
 | Control | Balance a pole on a moving cart | Deep Q-network (DQN) | Steps before the pole falls |
-| Resource management | Reorder stock as customer demand changes | Tabular Q-learning | Stockouts and holding costs |
 | Coordination | Guide two agents to shared goals without collisions | Multi-agent reinforcement learning | Completed tasks and collisions |
 
 ## Adding a project

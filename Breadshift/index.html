@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breadshift · Bakery simulator</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M4 15v5h16v-5"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 .3-1 2m0 3h.01"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 7V3h-2M9 12v2m6-2v2M2 12v3m20-3v3"/></symbol>
+  <symbol id="store" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 8l2-5h16l2 5a3.34 3.34 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.34 3.34 0 0 1 2 8ZM9 21v-6h6v6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M4 20V9m8 11V4m8 16v-7" stroke-width="3.5"/></symbol>
+  <symbol id="shelf" viewBox="0 0 24 24"><path d="M2 14Q2 6 12 6t10 8q0 4-5 4H7q-5 0-5-4ZM9 7l-2 4m7-4-2 4m7-3-2 4"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3ZM8 9V6a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="miss" viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M2 21a8 8 0 0 1 12-7m3 1 5 5m0-5-5 5"/></symbol>
+  <symbol id="cash" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01m12 0h.01"/></symbol>
+</svg>
+<header>
+  <div class="wrap head">
+    <div class="brand">
+      <svg width="46" height="40" viewBox="0 0 48 42" fill="none" stroke="#392b1f" stroke-width="2.6" stroke-linecap="round">
+        <path d="M3 26C3 8 43 5 45 25q1 12-13 12H16Q3 37 3 26Z" fill="#ee9346"/>
+        <path d="M7 24C9 13 34 9 41 22Q34 31 18 31T7 24" fill="#ffbf5f" stroke="none"/>
+        <path d="M18 14q-6 5-6 10m16-11q-6 5-6 10m15-7q-4 3-5 8M24 2v4M10 5l2 3m26-3-2 3"/>
+      </svg>Breadshift
+    </div>
+    <nav>
+      <button id="simTab" aria-pressed="true"><svg class="icon"><use href="#store"/></svg>Simulator</button>
+      <button id="resultsTab" aria-pressed="false"><svg class="icon"><use href="#bars"/></svg>Benchmarks</button>
+    </nav>
+    <div class="tools">
+      <button id="guideBtn" aria-label="How it works"><svg class="icon"><use href="#help"/></svg><span>How it works</span></button>
+      <button class="outline" id="dataBtn"><svg class="icon"><use href="#upload"/></svg>Import CSV</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="simulator">
+    <div class="heading">
+      <h1>Bakery simulator</h1>
+      <div class="dayTools">
+        <span class="source">Simulated demand</span>
+        <div class="days">
+          <button id="prev" aria-label="Previous day"><svg class="icon flip"><use href="#chevron"/></svg></button>
+          <strong id="day">Day 01</strong>
+          <button id="next" aria-label="Next day"><svg class="icon"><use href="#chevron"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="shop card">
+<svg id="scene" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" fill="none" stroke="#51352a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <pattern id="tile" width="76" height="44" patternUnits="userSpaceOnUse">
+      <path fill="#ffe9bf" stroke="#e9c79c" stroke-width="2" d="M0 0h76v44H0z"/>
+    </pattern>
+    <pattern id="awning" width="120" height="68" patternUnits="userSpaceOnUse">
+      <path d="M0 -4v41a30 23 0 0 0 60 0V-4" fill="#eb7349"/>
+      <path d="M60 -4v41a30 23 0 0 0 60 0V-4" fill="#fff0cc"/>
+      <path stroke-width="6" opacity=".25" stroke="#fff" d="M8 6v23m61-23v23"/>
+      <path d="M0 32h120" stroke-width="2" opacity=".55"/>
+    </pattern>
+    <pattern id="wood" width="230" height="36" patternUnits="userSpaceOnUse">
+      <path d="M0 0h230v36H0z" stroke="none" fill="#efae6e"/>
+      <path stroke="#c28150" stroke-width="2" d="M0 1h230M31 11h45m4 0h6m81 16h53M84 22q36-10 64 0t32 0M5 29h24"/>
+    </pattern>
+    <g id="leaf" fill="#64926a"><path d="M0 0Q-36 -8 -30 -47Q5 -40 0 0Z"/><path d="M0 0l-18-28" stroke-width="2"/></g>
+    <g id="wheat" fill="#f5ba51">
+      <path d="M0 0v-96"/><path d="M0-55q-21-5-16-26 17 7 16 26 19-4 16-26-17 8-16 26Zm0-21q-17-21 0-34 16 15 0 34Zm0 42q-20-5-16-24Q0-51 0-34q19-4 16-24Q0-50 0-34Z"/>
+    </g>
+    <g id="loaf">
+      <path d="M-17 0q-10-45-2-91 3-20 20-20t19 20q4 48-4 91Z" fill="#dc8133"/>
+      <path d="M-12-5q-8-44-3-84 4-17 15-17 14 0 14 18l-8 84" fill="#f8b64b" stroke="none"/>
+      <path d="M-17-75q10-13 26-15M-17-54q10-13 26-15M-16-32q10-13 25-16" stroke="#a44f27" stroke-width="7"/>
+      <path d="M-16-78q10-13 26-15M-16-57q10-13 26-15M-15-35q10-13 25-16" stroke="#ffe5a0" stroke-width="5"/>
+    </g>
+    <g id="roll" stroke-width="2.3">
+      <ellipse cy="5" rx="28" ry="13" fill="#714022" opacity=".3" stroke="none"/>
+      <path fill="#d6792c" d="M-26 3C-29-10-15-19 0-19S29-9 26 4C23 19-23 20-26 3Z"/>
+      <path fill="#ffbd54" stroke="none" d="M-24 1C-26-10-10-18 1-17 13-17 25-10 23-1 19 10-20 14-24 1Z"/>
+      <path d="M-19 0q3-10 12-12M-7 2Q-4-10 5-13M6 2q3-9 10-11" stroke="#ad5429" stroke-width="4"/>
+      <path d="M-20-2q3-10 12-12M-8 0Q-5-12 4-15M5 0q3-9 10-11" stroke="#ffedaa" stroke-width="3.8"/>
+      <path d="M14 5h1m4-3h.5m-36 3h.5" stroke="#ba6726"/>
+    </g>
+  </defs>
+  <path fill="url(#tile)" d="M0 0h720v340H0z"/>
+  <!-- The bakery window -->
+  <path fill="#c58a52" d="M-8 20h284v214H-8z"/>
+  <path id="sky" fill="#acd9de" d="M-6 34h270v181H-6z"/>
+  <g stroke="none">
+    <circle id="sun" cx="185" cy="110" r="27" fill="#ffe281"/>
+    <path fill="#fff9e6" d="M-6 120q8-19 26-14a24 24 0 0 1 46 4q18-6 26 10zm138 22q3-11 16-10 11-25 30 0 17-4 20 10z"/>
+    <path fill="#e99d7e" d="M0 157l49-32 37 32v58H0zM197 155l36-33 31 25v70h-67z"/>
+    <path fill="#f9d3a7" d="M0 157h86v60H0zm197-2h67v61h-67z"/>
+    <path stroke-width="12" stroke="#76999b" d="M24 171v12m24-12v12m20-12v12m148-11v12m24-12v12"/>
+    <path fill="#86ad75" d="M-8 186q21-24 42-2 19-14 33 5 12-21 39-11 20-42 58-15 20-6 30 18 8-8 21 0 25-26 49-8v43H-8Z"/>
+    <path stroke="#fff" opacity=".44" stroke-width="6" d="M92 130l42-42m-22 51 34-34m88-3 20-20"/>
+  </g>
+  <path fill="#edbd80" d="M111 30h11v185h-11zM-6 215h292v15H-6z"/>
+  <!-- Bakehouse equipment -->
+  <path fill="#b5633d" d="M489 242V113q0-24 24-24h181q22 0 22 24v129"/>
+  <path fill="#769b8a" d="M480 242V112q0-23 23-23h175q22 0 22 23v130"/>
+  <path fill="#a8c4a5" d="M480 131v-19q0-23 23-23h175q22 0 22 23v19Z"/>
+  <path d="M497 104h32m-32 8h32m-32 8h32"/>
+  <circle cx="650" cy="110" r="12" fill="#fff1cc"/><circle cx="681" cy="110" r="6" fill="#ee7543"/>
+  <path d="M650 109l6-6"/>
+  <rect x="550" y="100" width="62" height="21" rx="5" fill="#354d43"/>
+  <text id="ovenClock" x="581" y="116" stroke="none" fill="#ffdb8e" font-family="monospace" font-size="16" font-weight="bold" text-anchor="middle">07:00</text>
+  <rect x="494" y="143" width="193" height="87" rx="12" fill="#39443e"/>
+  <rect x="503" y="152" width="175" height="68" rx="8" fill="#744329"/>
+  <rect id="glow" x="505" y="157" width="171" height="60" rx="6" fill="#f09a43" stroke="none"/>
+  <path d="M506 205h169m-165 6h159" stroke-width="5"/>
+  <g id="ovenRolls"><use href="#roll" x="535" y="188"/><use href="#roll" x="590" y="188"/><use href="#roll" x="645" y="188"/></g>
+  <path d="M517 152h145" stroke-width="13"/><path d="M517 151h145" stroke="#ffe2af" stroke-width="7"/>
+  <path d="M520 181l15-15m-6 24 22-22m90 22 16-16" stroke="#fff" opacity=".35" stroke-width="4"/>
+  <!-- Flour, wheat and houseplant -->
+  <use href="#wheat" transform="translate(409 215) rotate(-22)"/><use href="#wheat" transform="translate(411 209) rotate(5)"/><use href="#wheat" transform="translate(415 220) rotate(23)"/>
+  <path d="M385 172h53l-5 60h-42Z" fill="#d47345"/><path d="M382 172h59v11h-59z" fill="#f09b60"/>
+  <path fill="#fffae1" d="M305 166q-7-9 3-17l-6-17h65l-7 18q11 8 6 18 13 28 8 56h-76q-6-30 7-58Z"/>
+  <path d="M309 150h48m-35-9-3-9m30 9 3-9"/>
+  <ellipse cx="336" cy="189" rx="26" ry="20" fill="#eba55f"/>
+  <text x="336" y="194" text-anchor="middle" fill="#51352a" stroke="none" font-size="13" font-family="Georgia" font-weight="bold">FLOUR</text>
+  <g transform="translate(193 193)">
+    <use href="#leaf" transform="rotate(20)"/><use href="#leaf" transform="rotate(-32)"/><use href="#leaf" transform="rotate(76)"/><use href="#leaf" transform="rotate(110) scale(.85)"/><use href="#leaf" transform="rotate(-60) scale(.8)"/>
+    <path fill="#f08a57" d="M-26 0h52l-6 37h-40z"/><path fill="#ffaf79" d="M-29-5h58v12h-58z"/>
+  </g>
+  <path fill="#b9774a" d="M-5 228h730v32H-5z"/>
+  <path fill="url(#wood)" d="M-5 244h730v100H-5z"/>
+  <path fill="#754029" opacity=".15" stroke="none" d="M0 55h720v11Q690 87 660 66Q630 87 600 66Q570 87 540 66Q510 87 480 66Q450 87 420 66Q390 87 360 66Q330 87 300 66Q270 87 240 66Q210 87 180 66Q150 87 120 66Q90 87 60 66Q30 87 0 66Z"/>
+  <path fill="url(#awning)" stroke="none" d="M0 0h720v64H0z"/>
+  <!-- A basket of baguettes, and today's tray -->
+  <ellipse cx="77" cy="318" rx="76" ry="10" fill="#a2663c" opacity=".6" stroke="none"/>
+  <use href="#loaf" transform="translate(63 253) rotate(-28) scale(1.18)"/>
+  <use href="#loaf" transform="translate(79 249) rotate(-7) scale(1.35)"/>
+  <use href="#loaf" transform="translate(93 254) rotate(18) scale(1.13)"/>
+  <path d="M0 231h149q-6 68-34 85H31Q4 294 0 231Z" fill="#c47a3c"/>
+  <path d="M11 261h128m-120 22h110m-99 20h87M25 251l16 56m12-55 7 61m19-61v61m24-61-6 61m31-61-14 54" stroke="#f2b964" stroke-width="8"/>
+  <path d="M0 231h149v14H0z" fill="#f9c778"/>
+  <ellipse cx="370" cy="317" rx="195" ry="16" fill="#88532b" stroke="none" opacity=".5"/>
+  <path d="M173 300h387v11q0 11-12 11H185q-12 0-12-11Z" fill="#667974"/>
+  <path d="M202 207h329l29 94q3 10-11 10H185q-14 0-12-10Z" fill="#b5c8b4"/>
+  <path d="M214 216h305l25 82H189Z" fill="#ffe9b6"/>
+  <g id="batch"></g>
+  <!-- Chalkboard -->
+  <path d="M610 240l-18 83m88-82 17 82" stroke-width="10"/>
+  <rect x="585" y="232" width="120" height="79" rx="5" fill="#c88249"/>
+  <rect x="592" y="239" width="106" height="65" rx="3" fill="#324e45"/>
+  <g fill="#fff0ce" stroke="none" text-anchor="middle" font-family="Georgia,serif" font-weight="bold">
+    <text x="645" y="258" font-size="13" letter-spacing="2">ROLLS</text>
+    <text x="645" y="288" font-size="26" font-style="italic">$3</text>
+  </g>
+  <path d="M605 268l8 3m-8 9 8-3m72-9-8 3m8 9-8-3" stroke="#ffc36e" stroke-width="2"/>
+</svg>
+
+        <div class="timeline">
+          <strong><svg class="icon"><use href="#clock"/></svg><span id="time"></span></strong>
+          <div id="progress"></div>
+          <span id="hour"></span>
+        </div>
+      </div>
+      <section class="planner card">
+        <div class="row">
+          <h2 id="decision">Bake decision</h2>
+          <button id="restart" title="Restart shift" aria-label="Restart shift"><svg class="icon"><use href="#reset"/></svg></button>
+        </div>
+        <div class="policy">
+          <svg class="icon"><use id="policyIcon" href="#bot"/></svg>
+          <select id="policy" aria-label="Strategy">
+            <option value="agent">Q-learning agent</option>
+            <option value="manual">Manual control</option>
+            <option value="fixed">Fixed target</option>
+            <option value="hourly">Hourly average</option>
+          </select>
+          <svg class="icon down"><use href="#chevron"/></svg>
+        </div>
+        <div id="order">
+          <div class="quantity">
+            <button id="decrease" aria-label="Bake four fewer rolls">−</button>
+            <div><strong id="count"></strong> rolls</div>
+            <button id="increase" aria-label="Bake four more rolls">+</button>
+          </div>
+          <p id="cost"></p>
+        </div>
+        <div id="summary" hidden aria-live="polite"></div>
+        <div class="actions">
+          <button class="solid" id="advance"><span>Next hour</span><svg class="icon"><use href="#arrow"/></svg></button>
+          <button class="outline" id="run">Run day</button>
+        </div>
+      </section>
+    </div>
+    <section class="metrics card" aria-label="Shift totals" aria-live="polite">
+      <div><svg class="icon"><use href="#shelf"/></svg><span><span id="stockLabel">On shelf</span><b id="stock"></b></span></div>
+      <div><svg class="icon"><use href="#bag"/></svg><span>Rolls sold<b id="sold"></b></span></div>
+      <div><svg class="icon"><use href="#miss"/></svg><span>Missed sales<b id="missed"></b></span></div>
+      <div><svg class="icon"><use href="#cash"/></svg><span>Net margin<b id="margin"></b></span></div>
+    </section>
+    <section class="card history">
+      <div class="row"><h2>Shift log</h2><button id="export" disabled><svg class="icon" style="transform:rotate(180deg)"><use href="#upload"/></svg>Export CSV</button></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Hour</th><th>Strategy</th><th>Baked</th><th>Demand</th><th>Sold</th><th>Missed</th><th>Left</th><th>Margin</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table>
+      </div>
+      <p id="empty">Choose a batch and select Next hour to see sales.</p>
+    </section>
+  </section>
+  <section id="benchmarks" hidden>
+    <div class="heading"><h1>Benchmarks</h1><span class="source"></span></div>
+    <div class="card analysis">
+      <h2>Average daily margin</h2>
+      <p id="sample"></p>
+      <div id="chart"></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Strategy</th><th>Sold</th><th>Missed</th><th>Left at close</th><th>Margin</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table>
+      </div>
+      <p id="insight"></p>
+    </div>
+    <section class="card analysis">
+      <h2>What the strategies know</h2>
+      <p id="details"></p>
+      <p>All three strategies see the same test days. Each decision comes before the current hour’s demand is revealed. Daily margin counts sales minus baking costs. Unfilled orders earn nothing and leftover rolls have no value at closing.</p>
+    </section>
+  </section>
+</main>
+<dialog id="guide">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2>How it works</h2>
+  <p>Run a bakery from 7 AM to 3 PM. Try to earn the highest margin over eight hours. Select <b>Next hour</b> to bake and sell, or <b>Run day</b> to watch a strategy finish the shift.</p>
+  <p>Use <b>+</b> or <b>−</b> to take over. Each tray makes four rolls. Bake up to four trays per hour, with room for 20 rolls on the shelf. The illustration previews your shelf after baking, before sales.</p>
+  <p>Each roll sells for $3 and costs $1.20 to make. Running the oven costs $2 per batch. Rolls carry over until closing. Missed sales are gone for good.</p>
+  <p>The Q-learning agent uses the hour, stock and demand so far to choose a batch. Compare it with two simple rules in <b>Benchmarks</b>. Restart a day to try the same demand again.</p>
+</dialog>
+<dialog id="data">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2>Import hourly demand</h2>
+  <p>Use 10 to 10,000 days in chronological order. Each row has eight counts of rolls requested, including missed sales. Enter whole numbers from 0 to 100. The header below is optional.</p>
+  <pre>07,08,09,10,11,12,13,14
+5,10,12,7,6,9,5,3</pre>
+  <p>Training uses the first 80% of days. You’ll play and compare strategies on the remaining days. Importing restarts the shift. Data stays in this tab until reload.</p>
+  <input id="file" type="file" accept=".csv,text/csv" aria-label="Demand CSV">
+  <p role="alert" id="error"></p>
+  <div class="actions"><button class="solid" id="load">Train on CSV</button><button class="outline" id="restore">Use simulation</button></div>
+</dialog>
+</body>
+</html>
